@@ -6,7 +6,7 @@ import os
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
-load_dotenv()
+load_dotenv(override=True)
 
 # Audio Processing
 MAX_CHUNK_SIZE_BYTES = 24.5 * 1024 * 1024  # 24.5 MB
@@ -20,6 +20,12 @@ BACKUP_FOLDER = "transcription_backups"
 QUEUE_FILE = "processing_queue.txt"
 PROCESSED_FILES_LOG = "processed_files.txt"
 TEMP_DOWNLOAD_DIR = "temp_downloads"
+TRANSCRIPTION_SPEAKER_PROMPT = os.getenv(
+    "TRANSCRIPTION_SPEAKER_PROMPT",
+    "Please clearly distinguish speaker turns in the transcript. "
+    "Use labels like 'Speaker 1:' and 'Speaker 2:' when not provided and "
+    "preserve all technical language and punctuation.",
+)
 
 # Notion Configuration
 NOTION_MAX_CHUNK_SIZE = 2000  # Characters per block
@@ -48,37 +54,39 @@ NOTIFICATION_TIMEOUT_BATCH = 10  # Seconds
 # API Keys
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 NOTION_API_KEY = os.getenv("NOTION_API_KEY")
 NOTION_DATABASE_ID = os.getenv("NOTION_DATABASE_ID")
-
-# Company Information
-COMPANY_NAME = os.getenv("COMPANY_NAME", "your company")
-COMPANY_SHORTHAND = os.getenv("COMPANY_SHORTHAND", "your company")
+GEMINI_SUMMARIZATION_MODEL = os.getenv(
+    "GEMINI_SUMMARIZATION_MODEL", "gemini-3-pro-preview"
+)
+GEMINI_TRANSCRIPTION_MODEL = os.getenv(
+    "GEMINI_TRANSCRIPTION_MODEL", "gemini-3.1-pro-preview"
+)
+OPENAI_SUMMARIZATION_MODEL = os.getenv("OPENAI_SUMMARIZATION_MODEL", "gpt-5")
 
 # Configuration validation
 def validate_configuration():
     """Validate that required configuration is present."""
     errors = []
-    
+
     # Check if .env file exists
     if not os.path.exists('.env'):
         errors.append("Error: .env file not found. Please copy .env.example to .env and configure your API keys.")
         return errors
-    
-    # Check transcription API keys
-    if not OPENAI_API_KEY and not GROQ_API_KEY:
-        errors.append("Error: No transcription API key found. Please set either OPENAI_API_KEY or GROQ_API_KEY in .env file")
-    
-    # Check summarization API keys  
-    if not OPENAI_API_KEY and not GEMINI_API_KEY:
-        errors.append("Error: No summarization API key found. Please set either OPENAI_API_KEY or GEMINI_API_KEY in .env file")
-    
+
+    # Gemini is required for both transcription and summarization
+    if not GEMINI_API_KEY:
+        errors.append("Error: GEMINI_API_KEY not found. Gemini is required for transcription and summarization. Please set GEMINI_API_KEY in .env file")
+
+    # OpenAI is optional fallback
+    if not OPENAI_API_KEY:
+        print("Warning: OPENAI_API_KEY not found. OpenAI fallback for transcription/summarization will be unavailable.")
+
     # Check Notion configuration
     if not NOTION_API_KEY:
         errors.append("Error: NOTION_API_KEY not found in .env file")
-    
+
     if not NOTION_DATABASE_ID:
         errors.append("Error: NOTION_DATABASE_ID not found in .env file")
-    
+
     return errors

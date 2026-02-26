@@ -9,7 +9,7 @@ import google.generativeai as genai
 from openai import OpenAI
 
 # Load environment variables
-load_dotenv()
+load_dotenv(override=True)
 
 
 def test_environment_variables():
@@ -17,16 +17,13 @@ def test_environment_variables():
     print("🔍 Testing environment variables...")
 
     required_vars = [
-        "OPENAI_API_KEY",
+        "GEMINI_API_KEY",
         "NOTION_API_KEY",
         "NOTION_DATABASE_ID",
     ]
 
     optional_vars = [
-        "GROQ_API_KEY",
-        "GEMINI_API_KEY",
-        "COMPANY_NAME",
-        "COMPANY_SHORTHAND",
+        "OPENAI_API_KEY",
     ]
 
     missing_required = []
@@ -90,47 +87,24 @@ def test_notion_connection():
         return False
 
 
-def test_groq_connection():
-    """Test Groq API connection (optional)."""
-    print("\n🔍 Testing Groq connection...")
-    groq_key = os.getenv("GROQ_API_KEY")
-
-    if not groq_key:
-        print("⚠️  GROQ_API_KEY not set (will use OpenAI for transcription)")
-        return True
-
-    try:
-        import groq
-
-        groq.Groq(api_key=groq_key)
-        # Test with a simple API call to check authentication
-        # Note: We can't easily test transcription without an audio file
-        print("✅ Groq API key configured (transcription ready)")
-        return True
-    except Exception as e:
-        print(f"❌ Groq connection failed: {e}")
-        print("   Transcription will fallback to OpenAI")
-        return False
-
-
 def test_gemini_connection():
-    """Test Gemini API connection (optional)."""
+    """Test Gemini API connection (required for transcription and summarization)."""
     print("\n🔍 Testing Gemini connection...")
     gemini_key = os.getenv("GEMINI_API_KEY")
+    gemini_model = os.getenv("GEMINI_SUMMARIZATION_MODEL", "gemini-3-pro-preview")
 
     if not gemini_key:
-        print("⚠️  GEMINI_API_KEY not set (will use OpenAI for summarization)")
-        return True
+        print("❌ GEMINI_API_KEY not set (required for transcription and summarization)")
+        return False
 
     try:
         genai.configure(api_key=gemini_key)
-        model = genai.GenerativeModel("gemini-2.0-flash-exp")
+        model = genai.GenerativeModel(gemini_model)
         model.generate_content("Say 'test successful'")
         print("✅ Gemini connection successful")
         return True
     except Exception as e:
         print(f"❌ Gemini connection failed: {e}")
-        print("   Summarization will fallback to OpenAI")
         return False
 
 
@@ -151,7 +125,7 @@ def test_notion_write():
             parent={"database_id": database_id},
             properties={
                 "Title": {"title": [{"text": {"content": test_title}}]},
-                "Meeting Date": {"date": {"start": meeting_date}},
+                "Date": {"date": {"start": meeting_date}},
             },
             children=[
                 {
@@ -185,10 +159,9 @@ def main():
 
     tests = [
         test_environment_variables,
+        test_gemini_connection,
         test_openai_connection,
         test_notion_connection,
-        test_groq_connection,
-        test_gemini_connection,
         test_notion_write,
     ]
 

@@ -4,6 +4,7 @@ Main entry point for the Voice Note Processor.
 
 import argparse
 import os
+import re
 import shutil
 from datetime import datetime
 from dotenv import load_dotenv
@@ -17,7 +18,22 @@ from . import (
 )
 
 # Load environment variables from .env file
-load_dotenv()
+load_dotenv(override=True)
+
+
+def _extract_title(summary):
+    """Extract a descriptive title from the summary's first heading."""
+    if not summary:
+        return None
+    # Match "# Technical Meeting Record: Title" or any H1
+    match = re.match(r"^#\s+(?:Technical Meeting Record:\s*)?(.+)", summary.strip())
+    if match:
+        title = match.group(1).strip()
+        # Truncate to Notion's title limit if needed
+        if len(title) > 150:
+            title = title[:147] + "..."
+        return title
+    return None
 
 
 def process_file(file_path):
@@ -38,6 +54,13 @@ def process_file(file_path):
             utils.show_error_notification(os.path.basename(file_path), error_msg)
             return False
 
+        print(f"[TRANSCRIPT] Received {len(transcript)} characters from transcription")
+
+        # Step 1b: Save raw transcript as .txt backup
+        notion_integration.save_raw_transcript(
+            transcript, os.path.basename(file_path)
+        )
+
         # Step 2: Summarize
         summary = summarization.summarize_with_gemini(transcript)
         if not summary:
@@ -48,9 +71,10 @@ def process_file(file_path):
             print("Both AI services failed, using raw transcript...")
             summary = transcript
 
-        # Step 3: Save backup markdown
-        title = os.path.splitext(os.path.basename(file_path))[0]
+        # Step 3: Extract title from summary or fall back to filename
         original_filename = os.path.basename(file_path)
+        title = _extract_title(summary) or os.path.splitext(original_filename)[0]
+        print(f"[TITLE] {title}")
         backup_path = notion_integration.save_backup_markdown(
             title, summary, original_filename
         )
@@ -189,30 +213,53 @@ def handle_add_item(command):
         print("[ERROR] Please provide a file path or URL")
 
 
+def parse_multiple_paths(command):
+    """Parse a string that may contain multiple quoted file paths."""
+    paths = []
+    import shlex
+    try:
+        # shlex.split handles quoted strings properly
+        paths = shlex.split(command)
+    except ValueError:
+        # If shlex fails, treat as a single path
+        stripped = command.strip().strip('"').strip("'")
+        if stripped:
+            paths = [stripped]
+    return paths
+
+
 def handle_direct_path(command):
-    """Handle direct file path processing."""
-    stripped_command = command.strip()
-    if stripped_command.startswith('"') and stripped_command.endswith('"'):
-        stripped_command = stripped_command[1:-1]
-    elif stripped_command.startswith("'") and stripped_command.endswith("'"):
-        stripped_command = stripped_command[1:-1]
+    """Handle direct file path processing (single or multiple paths)."""
+    paths = parse_multiple_paths(command)
 
-    # Check if it's a file path
-    if stripped_command and (
-        os.path.exists(stripped_command)
-        or stripped_command.startswith(("http://", "https://"))
-        or (len(stripped_command) > 2 and stripped_command[1] == ":")
-    ):  # Windows drive letter
+    if not paths:
+        return False
 
-        print(f"[PROCESSING] Processing file directly: {stripped_command}")
-        if process_queue_item(stripped_command):
-            print(
-                f"[SUCCESS] Successfully processed: {os.path.basename(stripped_command)}"
-            )
+    # Check if the first path looks like a file path or URL
+    first = paths[0]
+    if not (
+        os.path.exists(first)
+        or first.startswith(("http://", "https://"))
+        or (len(first) > 2 and first[1] == ":")
+    ):
+        return False
+
+    if len(paths) == 1:
+        print(f"[PROCESSING] Processing file directly: {first}")
+        if process_queue_item(first):
+            print(f"[SUCCESS] Successfully processed: {os.path.basename(first)}")
         else:
-            print(f"[ERROR] Failed to process: {os.path.basename(stripped_command)}")
-        return True
-    return False
+            print(f"[ERROR] Failed to process: {os.path.basename(first)}")
+    else:
+        print(f"[BATCH] Processing {len(paths)} files...")
+        success_count = 0
+        for i, path in enumerate(paths, 1):
+            print(f"\n[{i}/{len(paths)}] Processing: {os.path.basename(path)}")
+            if process_queue_item(path):
+                success_count += 1
+        print(f"\n[RESULTS] Batch complete: {success_count}/{len(paths)} files processed successfully")
+
+    return True
 
 
 def interactive_mode():

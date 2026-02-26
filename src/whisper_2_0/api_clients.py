@@ -6,15 +6,14 @@ import sys
 import google.generativeai as genai
 from openai import OpenAI
 from notion_client import Client
-import groq
 from . import config
 
 
 def get_openai_client():
     """Initializes and returns the OpenAI client."""
     if not config.OPENAI_API_KEY:
-        print("Error: OPENAI_API_KEY not found in .env file")
-        sys.exit(1)
+        print("Warning: OPENAI_API_KEY not found. OpenAI fallback will be unavailable.")
+        return None
     return OpenAI(api_key=config.OPENAI_API_KEY)
 
 
@@ -37,15 +36,7 @@ def get_gemini_client():
     return None
 
 
-def get_groq_client():
-    """Initializes and returns the Groq client."""
-    if config.GROQ_API_KEY:
-        return groq.Groq(api_key=config.GROQ_API_KEY)
-    return None
-
-
 # Initialize clients
 client = get_openai_client()
 notion = get_notion_client()
 genai_client = get_gemini_client()
-groq_client = get_groq_client()

@@ -3,6 +3,7 @@ Functions for summarizing transcribed text.
 """
 
 import os
+from datetime import datetime
 from . import api_clients
 from . import config
 
@@ -24,9 +25,9 @@ def load_processing_prompt():
             "Format the response in a clear, professional manner suitable for Notion."
         )
 
-    # Replace company placeholders with environment variables
-    prompt_text = prompt_text.replace("{COMPANY_NAME}", config.COMPANY_NAME)
-    prompt_text = prompt_text.replace("{COMPANY_SHORTHAND}", config.COMPANY_SHORTHAND)
+    # Replace date placeholder with current date
+    current_date = datetime.now().strftime("%Y-%m-%d")
+    prompt_text = prompt_text.replace("{{current_date}}", current_date)
 
     return prompt_text
 
@@ -35,7 +36,7 @@ def clean_ai_response(response_text):
     """Clean AI response to remove conversational preamble."""
     if not response_text:
         return response_text
-    
+
     # Common preamble patterns to remove
     preamble_patterns = [
         r"^(?:Of course[.,]?\s*)?Here (?:are|is) the meeting minutes?.*?(?:\n|$)",
@@ -45,17 +46,17 @@ def clean_ai_response(response_text):
         r"^(?:Sure[.,]?\s*)?(?:I'll|Let me).*?(?:summarize|create).*?(?:\n|$)",
         r"^(?:Absolutely[.,]?\s*)?(?:Here's|Here are) (?:a |the )?(?:clean |structured )?(?:meeting )?(?:summary|minutes?).*?(?:\n|$)",
     ]
-    
+
     cleaned_text = response_text.strip()
-    
+
     # Remove preamble patterns
     import re
     for pattern in preamble_patterns:
         cleaned_text = re.sub(pattern, "", cleaned_text, flags=re.IGNORECASE | re.MULTILINE)
-    
+
     # Remove any leading whitespace/newlines after cleaning
     cleaned_text = cleaned_text.strip()
-    
+
     return cleaned_text
 
 
@@ -71,9 +72,16 @@ def summarize_with_gemini(text):
 
     print("Summarizing text with Gemini...")
     try:
-        model = api_clients.genai_client.GenerativeModel("gemini-2.5-pro")
+        model = api_clients.genai_client.GenerativeModel(
+            config.GEMINI_SUMMARIZATION_MODEL
+        )
         prompt_text = load_processing_prompt()
-        response = model.generate_content(prompt_text + "\n\n" + text)
+        full_prompt = (
+            prompt_text
+            + "\n\n---\n\n## RAW TRANSCRIPT\n\n"
+            + text
+        )
+        response = model.generate_content(full_prompt)
         return clean_ai_response(response.text)
     except Exception as e:
         print(f"Error during Gemini summarization: {e}")
@@ -81,16 +89,16 @@ def summarize_with_gemini(text):
 
 
 def summarize_with_openai(text):
-    """Summarize text using OpenAI GPT-4 as fallback with post-processing prompt."""
+    """Summarize text using OpenAI as fallback with post-processing prompt."""
     if not text or not text.strip():
         print("Error: No text provided for summarization")
         return None
 
-    print("Summarizing text with OpenAI GPT-4...")
+    print(f"Summarizing text with OpenAI ({config.OPENAI_SUMMARIZATION_MODEL})...")
     try:
         prompt_text = load_processing_prompt()
         response = api_clients.client.chat.completions.create(
-            model="gpt-4o",
+            model=config.OPENAI_SUMMARIZATION_MODEL,
             messages=[
                 {"role": "system", "content": prompt_text},
                 {"role": "user", "content": text},

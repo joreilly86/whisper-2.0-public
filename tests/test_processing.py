@@ -32,12 +32,10 @@ class TestProcessing(unittest.TestCase):
         os.remove(dummy_file)
 
     @patch('src.whisper_2_0.transcription.audio_processing.create_audio_chunks')
-    @patch('src.whisper_2_0.api_clients.groq_client')
     @patch('src.whisper_2_0.api_clients.client')
-    def test_transcribe_audio_file(self, mock_openai_client, mock_groq_client, mock_create_chunks):
+    def test_transcribe_audio_file(self, mock_openai_client, mock_create_chunks):
         """Test the transcription functionality."""
         # Mock the transcription clients
-        mock_groq_client.audio.transcriptions.create.return_value.text = "Groq transcription"
         mock_openai_client.audio.transcriptions.create.return_value.text = "OpenAI transcription"
         mock_create_chunks.return_value = ['dummy_chunk.mp3']
 
@@ -46,13 +44,13 @@ class TestProcessing(unittest.TestCase):
         with open(dummy_file, 'w') as f:
             f.write('dummy content')
 
-        # Test with Groq
-        with patch('src.whisper_2_0.transcription.transcribe_chunks', return_value="Groq transcription"):
+        # Test with Gemini
+        with patch('src.whisper_2_0.transcription.transcribe_with_gemini', return_value="Gemini transcription"):
             result = transcription.transcribe_audio_file(dummy_file)
-            self.assertEqual(result, "Groq transcription")
+            self.assertEqual(result, "Gemini transcription")
 
         # Test with OpenAI fallback
-        with patch('src.whisper_2_0.transcription.transcribe_with_groq', return_value=None):
+        with patch('src.whisper_2_0.transcription.transcribe_with_gemini', return_value=None):
             with patch('src.whisper_2_0.transcription.transcribe_chunks', return_value="OpenAI transcription"):
                 result = transcription.transcribe_audio_file(dummy_file)
                 self.assertEqual(result, "OpenAI transcription")
@@ -79,21 +77,10 @@ class TestProcessing(unittest.TestCase):
 
     def test_api_key_configuration(self):
         """Test that required API keys are configured."""
-        # Check that at least one transcription API key is set
-        transcription_keys_configured = (
-            bool(os.environ.get('GROQ_API_KEY')) or 
-            bool(os.environ.get('OPENAI_API_KEY'))
-        )
-        self.assertTrue(transcription_keys_configured, 
-                       "At least one transcription API key (GROQ_API_KEY or OPENAI_API_KEY) must be configured")
-        
-        # Check that at least one summarization API key is set
-        summarization_keys_configured = (
-            bool(os.environ.get('GEMINI_API_KEY')) or 
-            bool(os.environ.get('OPENAI_API_KEY'))
-        )
-        self.assertTrue(summarization_keys_configured,
-                       "At least one summarization API key (GEMINI_API_KEY or OPENAI_API_KEY) must be configured")
+        # Gemini is required for transcription and summarization
+        gemini_configured = bool(os.environ.get('GEMINI_API_KEY'))
+        self.assertTrue(gemini_configured,
+                       "GEMINI_API_KEY must be configured (required for transcription and summarization)")
         
         # Check Notion configuration
         notion_configured = (

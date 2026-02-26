@@ -18,9 +18,9 @@ echo $openFileDialog = New-Object System.Windows.Forms.OpenFileDialog >> "%PS_SC
 echo $openFileDialog.InitialDirectory = "%DEFAULT_FOLDER%" >> "%PS_SCRIPT%"
 echo $openFileDialog.Filter = "Audio Files (*.mp3;*.wav;*.m4a;*.flac;*.ogg)|*.mp3;*.wav;*.m4a;*.flac;*.ogg|All Files (*.*)|*.*" >> "%PS_SCRIPT%"
 echo $openFileDialog.Title = "Select Voice Note to Process" >> "%PS_SCRIPT%"
-echo $openFileDialog.Multiselect = $false >> "%PS_SCRIPT%"
+echo $openFileDialog.Multiselect = $true >> "%PS_SCRIPT%"
 echo if ($openFileDialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { >> "%PS_SCRIPT%"
-echo     Write-Output $openFileDialog.FileName >> "%PS_SCRIPT%"
+echo     Write-Output ($openFileDialog.FileNames -join '|') >> "%PS_SCRIPT%"
 echo } else { >> "%PS_SCRIPT%"
 echo     Write-Output "CANCELLED" >> "%PS_SCRIPT%"
 echo } >> "%PS_SCRIPT%"
@@ -50,16 +50,22 @@ if "!SELECTED_FILE!" == "" (
     exit /b 1
 )
 
-echo.
-echo Selected file: !SELECTED_FILE!
-echo.
-echo Processing voice note...
-echo.
-
-REM Process the selected file
-uv run scripts\process_voice_notes.py "!SELECTED_FILE!"
+REM Split pipe-delimited file list and process each
+set "COUNT=0"
+for %%f in ("!SELECTED_FILE:|=" "!") do set /a COUNT+=1
 
 echo.
-echo [SUCCESS] Processing complete!
+echo Selected !COUNT! file(s) for processing.
+echo.
+
+REM Process all selected files
+for %%f in ("!SELECTED_FILE:|=" "!") do (
+    echo Processing: %%~f
+    uv run scripts\process_voice_notes.py "%%~f"
+    echo.
+)
+
+echo.
+echo [SUCCESS] Batch processing complete!
 echo.
 pause

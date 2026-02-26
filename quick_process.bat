@@ -6,24 +6,34 @@ echo Voice Note Processor - Quick Mode
 echo =====================================
 echo.
 
-REM Check if a file was dropped onto the batch file
+REM Check if files were dropped onto the batch file
 if "%~1" neq "" (
-    echo File detected: %~1
-    echo Processing file automatically...
+    echo Files detected. Processing all dropped files...
     echo.
-    
-    REM Process the dropped file directly
+
+    set "SUCCESS_COUNT=0"
+    set "TOTAL_COUNT=0"
+
+    REM Loop through all dropped files
+    :process_loop
+    if "%~1"=="" goto :done_processing
+    set /a TOTAL_COUNT+=1
+    echo [%TOTAL_COUNT%] Processing: %~nx1
     uv run scripts\process_voice_notes.py "%~1"
-    if errorlevel 1 (
-        echo.
-        echo [ERROR] Processing failed with exit code: !errorlevel!
-        echo Please check the error messages above.
+    if not errorlevel 1 set /a SUCCESS_COUNT+=1
+    echo.
+    shift
+    goto :process_loop
+
+    :done_processing
+    echo.
+    echo Results: !SUCCESS_COUNT!/!TOTAL_COUNT! files processed successfully.
+    if !SUCCESS_COUNT! equ !TOTAL_COUNT! (
+        goto :success_exit
+    ) else (
+        echo Some files failed. Check the errors above.
         goto :error_exit
     )
-    
-    echo.
-    echo Processing completed successfully!
-    goto :success_exit
 )
 
 REM If no file was dropped, run interactive mode
