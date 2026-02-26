@@ -45,12 +45,7 @@ def transcribe_with_gemini(file_path):
         transcription_prompt = (
             "Transcribe this audio recording verbatim. "
             "Include speaker labels when you can distinguish different speakers. "
-            "James O'Reilly (Senior Civil/Structural Engineer, Knight Piésold) is almost "
-            "always a participant in these meetings, but he may not be the first to speak — "
-            "recording often starts mid-conversation. Use context clues to identify him: "
-            "he typically discusses civil/structural engineering, hydropower design, KP "
-            "coordination, or AI initiatives. Label him as 'James O'Reilly:' when identified. "
-            "Label other speakers by name if identifiable from context (introductions, "
+            "Label speakers by name if identifiable from context (introductions, "
             "name mentions, role references), otherwise use 'Speaker 1:', 'Speaker 2:', etc. "
             "Preserve all technical language, numbers, and proper nouns exactly as spoken. "
             "Do not summarize or paraphrase — provide the complete word-for-word transcript."

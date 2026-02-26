@@ -45,8 +45,8 @@ Before you begin, ensure you have the following installed:
 
 **1. Clone the repository:**
 ```bash
-git clone https://github.com/your-username/whisper_2.0.git
-cd whisper_2.0
+git clone https://github.com/joreilly86/whisper-2.0-public.git
+cd whisper-2.0-public
 ```
 
 **2. Install dependencies:**
@@ -140,7 +140,7 @@ uv run python scripts/process_voice_notes.py /path/to/your/audio.mp3
 
 ---
 
-## 🎯 **My Preferred Workflow**
+## 🎯 **Recommended Workflow**
 
 ### 🎙️ **Recording Setup with VoiceMeeter Banana**
 
@@ -208,7 +208,7 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 
 *Empowering engineers with practical AI tools, one voice note at a time.*
 
-**James 🌊**
+**The Flocode Team 🌊**
 
 ---
 
