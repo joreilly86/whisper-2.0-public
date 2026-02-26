@@ -8,6 +8,7 @@ import time
 from . import audio_processing
 from . import api_clients
 from . import config
+from .spinner import Spinner
 
 
 def transcribe_with_gemini(file_path):
@@ -25,10 +26,12 @@ def transcribe_with_gemini(file_path):
         uploaded_file = api_clients.genai_client.upload_file(file_path)
 
         # Wait for file processing to complete
-        print("Waiting for Gemini to process audio file...")
+        spinner = Spinner("Waiting for Gemini to process audio file")
+        spinner.start()
         while uploaded_file.state.name == "PROCESSING":
             time.sleep(2)
             uploaded_file = api_clients.genai_client.get_file(uploaded_file.name)
+        spinner.stop("Audio file processing complete")
 
         if uploaded_file.state.name == "FAILED":
             print(f"Error: Gemini file processing failed: {uploaded_file.state.name}")
@@ -53,7 +56,10 @@ def transcribe_with_gemini(file_path):
             "Do not summarize or paraphrase — provide the complete word-for-word transcript."
         )
 
+        spinner = Spinner("Generating transcription with Gemini")
+        spinner.start()
         response = model.generate_content([transcription_prompt, uploaded_file])
+        spinner.stop("Transcription received")
         transcript = response.text.strip()
 
         if transcript:

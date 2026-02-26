@@ -19,7 +19,7 @@ This tool is part of [**Flocode's**](https://flocode.substack.com/) open-source 
 
 | Feature | Description |
 |---------|-------------|
-| 🎤 **High-Quality Transcription** | Utilizes Groq (whisper-large-v3-turbo) and OpenAI Whisper for accurate speech-to-text conversion |
+| 🎤 **High-Quality Transcription** | Utilizes Google Gemini for accurate speech-to-text conversion (OpenAI Whisper fallback) |
 | 🤖 **AI-Powered Summarization** | Leverages Google Gemini (with OpenAI fallback) to generate structured meeting minutes |
 | 📝 **Notion Integration** | Automatically creates formatted entries in your Notion database with proper markdown rendering |
 | 🔔 **Real-Time Notifications** | Desktop notifications keep you informed of processing status |
@@ -91,11 +91,10 @@ cp .env.example .env
 
 | Service | Environment Variable | Purpose | Required |
 |---------|---------------------|---------|----------|
-| ![OpenAI](https://img.shields.io/badge/OpenAI-412991?logo=openai&logoColor=white) | `OPENAI_API_KEY` | Transcription & Summarization fallback | ✅ |
-| ![Groq](https://img.shields.io/badge/Groq-F55036?logo=groq&logoColor=white) | `GROQ_API_KEY` | Fast transcription (recommended) | 🔄 |
-| ![Google](https://img.shields.io/badge/Gemini-4285F4?logo=google&logoColor=white) | `GEMINI_API_KEY` | Enhanced summarization | 🔄 |
+| ![Google](https://img.shields.io/badge/Gemini-4285F4?logo=google&logoColor=white) | `GEMINI_API_KEY` | Primary transcription & summarization | ✅ |
 | ![Notion](https://img.shields.io/badge/Notion-000000?logo=notion&logoColor=white) | `NOTION_API_KEY` | Database integration | ✅ |
 | ![Notion](https://img.shields.io/badge/Notion-000000?logo=notion&logoColor=white) | `NOTION_DATABASE_ID` | Target database | ✅ |
+| ![OpenAI](https://img.shields.io/badge/OpenAI-412991?logo=openai&logoColor=white) | `OPENAI_API_KEY` | Fallback transcription & summarization | 🔄 |
 | 🏢 | `COMPANY_NAME` | Personalized minutes | ⚪ |
 | 🏢 | `COMPANY_SHORTHAND` | Company abbreviation | ⚪ |
 
@@ -172,7 +171,7 @@ For a more traditional approach, use `select_and_process.bat` to browse and sele
 graph TD
     A[📁 Audio File] --> B[🔄 Queue Management]
     B --> C[✂️ Audio Chunking]
-    C --> D[🎤 Transcription<br/>Groq/OpenAI Whisper]
+    C --> D[🎤 Transcription<br/>Gemini/OpenAI Whisper]
     D --> E[🤖 AI Summarization<br/>Gemini/GPT-4]
     E --> F[📝 Notion Integration<br/>Formatted Markdown]
     E --> G[💾 Local Backup<br/>Markdown File]

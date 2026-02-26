@@ -9,8 +9,7 @@ dependencies = [
     "pydub>=0.25.1", # Audio manipulation
     # AI Services
     "openai>=1.0.0", # OpenAI API (includes Whisper API access)
-    "groq>=0.4.0", # Groq API for fast Whisper transcription
-    "google-generativeai>=0.7.1", # Gemini API
+    "google-generativeai>=0.7.1", # Gemini API (primary transcription & summarization)
     # Configuration
     "python-dotenv>=1.0.0", # Loading .env files
     # Notion integration

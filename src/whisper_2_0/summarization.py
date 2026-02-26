@@ -6,6 +6,7 @@ import os
 from datetime import datetime
 from . import api_clients
 from . import config
+from .spinner import Spinner
 
 
 def load_processing_prompt():
@@ -81,7 +82,10 @@ def summarize_with_gemini(text):
             + "\n\n---\n\n## RAW TRANSCRIPT\n\n"
             + text
         )
+        spinner = Spinner("Generating summary with Gemini")
+        spinner.start()
         response = model.generate_content(full_prompt)
+        spinner.stop("Gemini summarization complete")
         return clean_ai_response(response.text)
     except Exception as e:
         print(f"Error during Gemini summarization: {e}")
@@ -97,6 +101,8 @@ def summarize_with_openai(text):
     print(f"Summarizing text with OpenAI ({config.OPENAI_SUMMARIZATION_MODEL})...")
     try:
         prompt_text = load_processing_prompt()
+        spinner = Spinner(f"Generating summary with OpenAI")
+        spinner.start()
         response = api_clients.client.chat.completions.create(
             model=config.OPENAI_SUMMARIZATION_MODEL,
             messages=[
@@ -104,6 +110,7 @@ def summarize_with_openai(text):
                 {"role": "user", "content": text},
             ],
         )
+        spinner.stop("OpenAI summarization complete")
         return clean_ai_response(response.choices[0].message.content.strip())
     except Exception as e:
         print(f"Error during OpenAI summarization: {e}")
